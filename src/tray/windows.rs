@@ -469,7 +469,10 @@ fn load_tray_icon() -> (HICON, bool) {
     // Windows accepts PNG data directly as an icon resource.
     let mut image = Vec::new();
     if crate::logo::tray_icon(TRAY_ICON_SIZE)
-        .write_to(&mut std::io::Cursor::new(&mut image), image::ImageFormat::Png)
+        .write_to(
+            &mut std::io::Cursor::new(&mut image),
+            image::ImageFormat::Png,
+        )
         .is_ok()
     {
         let hicon = unsafe {

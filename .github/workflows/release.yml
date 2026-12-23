@@ -1,0 +1,38 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kemolight-*
+          merge-multiple: true
+
+      - name: Package binaries
+        run: |
+          python3 -m zipfile -c kemolight-windows-x64.zip kemolight.exe
+          chmod 755 kemolight
+          tar -czf kemolight-linux-x64.tar.gz kemolight
+          sha256sum kemolight-windows-x64.zip kemolight-linux-x64.tar.gz > SHA256SUMS
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --generate-notes \
+            kemolight-windows-x64.zip kemolight-linux-x64.tar.gz SHA256SUMS

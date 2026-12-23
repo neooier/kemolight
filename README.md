@@ -145,3 +145,9 @@ Default features enable tray, linux-ddcutil, and mock-backend. Linux tray and dd
 - GNOME native shell integration still depends on the desktop having an SNI/AppIndicator host.
 - Sysfs writes may require distro-specific policy or helper integration for non-root users.
 - DDC/CI behavior varies by monitor, cable, dock, GPU driver, and permissions.
+
+## Releases
+
+Push a version tag matching `v*` (for example, `v0.1.0`) to publish a GitHub Release.
+Once both platform builds pass, the workflow generates release notes and attaches
+a Windows x64 ZIP, a Linux x64 tar.gz and a `SHA256SUMS` file.
