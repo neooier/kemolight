@@ -40,8 +40,7 @@ const CMD_BRIGHT: u32 = 103;
 const CMD_DARK: u32 = 104;
 const CMD_DYNAMIC_START: u32 = 1000;
 const ICON_RESOURCE_VERSION: u32 = 0x0003_0000;
-const TRAY_ICON_SIZE: u16 = 32;
-const LOGO_ICO: &[u8] = include_bytes!("../../assets/logo.ico");
+const TRAY_ICON_SIZE: u32 = 32;
 
 struct WindowsTray {
     controller: AppController,
@@ -467,15 +466,20 @@ fn append_separator(menu: HMENU) {
 }
 
 fn load_tray_icon() -> (HICON, bool) {
-    if let Some(image) = best_ico_image(LOGO_ICO, TRAY_ICON_SIZE) {
+    // Windows accepts PNG data directly as an icon resource.
+    let mut image = Vec::new();
+    if crate::logo::tray_icon(TRAY_ICON_SIZE)
+        .write_to(&mut std::io::Cursor::new(&mut image), image::ImageFormat::Png)
+        .is_ok()
+    {
         let hicon = unsafe {
             CreateIconFromResourceEx(
                 image.as_ptr(),
                 image.len() as u32,
                 1,
                 ICON_RESOURCE_VERSION,
-                TRAY_ICON_SIZE.into(),
-                TRAY_ICON_SIZE.into(),
+                TRAY_ICON_SIZE as i32,
+                TRAY_ICON_SIZE as i32,
                 0,
             )
         };
@@ -488,40 +492,6 @@ fn load_tray_icon() -> (HICON, bool) {
         unsafe { LoadIconW(ptr::null_mut(), IDI_APPLICATION) },
         false,
     )
-}
-
-fn best_ico_image(ico: &[u8], desired_size: u16) -> Option<&[u8]> {
-    if ico.len() < 6 || u16::from_le_bytes([ico[0], ico[1]]) != 0 {
-        return None;
-    }
-    if u16::from_le_bytes([ico[2], ico[3]]) != 1 {
-        return None;
-    }
-
-    let count = u16::from_le_bytes([ico[4], ico[5]]) as usize;
-    let entries = ico.get(6..6 + count.checked_mul(16)?)?;
-    let mut best = None;
-    let mut best_score = u16::MAX;
-
-    for entry in entries.as_chunks::<16>().0 {
-        let width = if entry[0] == 0 { 256 } else { entry[0] as u16 };
-        let height = if entry[1] == 0 { 256 } else { entry[1] as u16 };
-        if width != height {
-            continue;
-        }
-
-        let size = u32::from_le_bytes([entry[8], entry[9], entry[10], entry[11]]) as usize;
-        let offset = u32::from_le_bytes([entry[12], entry[13], entry[14], entry[15]]) as usize;
-        let image = ico.get(offset..offset.checked_add(size)?)?;
-        let score = width.abs_diff(desired_size);
-
-        if score < best_score {
-            best = Some(image);
-            best_score = score;
-        }
-    }
-
-    best
 }
 
 fn wide(value: &str) -> Vec<u16> {
